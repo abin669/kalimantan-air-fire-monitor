@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import '../models/air_quality.dart';
+import '../models/cuaca.dart';
 import '../models/home_data.dart';
 import '../models/lokasi.dart';
 import '../models/wildfire_event.dart';
@@ -75,6 +76,31 @@ class ApiService {
           .toList();
     } catch (_) {
       throw ApiException('Data kebakaran hutan tidak dapat diproses.');
+    }
+  }
+
+  // Open-Meteo Forecast API: cuaca saat ini + prakiraan 12 jam ke depan
+  String _cuacaUrl(Lokasi lokasi) =>
+      'https://api.open-meteo.com/v1/forecast'
+      '?latitude=${lokasi.latitude}&longitude=${lokasi.longitude}'
+      '&current=temperature_2m,relative_humidity_2m,apparent_temperature,'
+      'precipitation,weather_code,wind_speed_10m,wind_direction_10m'
+      '&hourly=temperature_2m,precipitation_probability,weather_code'
+      '&forecast_hours=12&timezone=auto';
+
+  Future<Cuaca> fetchCuaca(Lokasi lokasi) async {
+    final response = await _get(_cuacaUrl(lokasi));
+
+    if (response.statusCode != 200) {
+      throw ApiException(
+          'Gagal mengambil data cuaca (kode ${response.statusCode}).');
+    }
+
+    try {
+      final data = jsonDecode(response.body) as Map<String, dynamic>;
+      return Cuaca.fromJson(data);
+    } catch (_) {
+      throw ApiException('Data cuaca tidak dapat diproses.');
     }
   }
 

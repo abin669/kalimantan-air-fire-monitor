@@ -111,6 +111,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 const SizedBox(height: 16),
                 _buildStatistikButton(data.wildfires),
                 const SizedBox(height: 10),
+                _buildCuacaButton(),
+                const SizedBox(height: 10),
                 _buildInfoButton(data.airQuality),
                 const SizedBox(height: 24),
                 _buildWildfireSection(data.wildfires),
@@ -313,6 +315,28 @@ class _HomeScreenState extends State<HomeScreen> {
         style: ElevatedButton.styleFrom(
           backgroundColor: const Color(0xFF1A237E),
           foregroundColor: Colors.white,
+          padding: const EdgeInsets.symmetric(vertical: 14),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Tombol navigasi ke halaman detail cuaca (Named Route + arguments).
+  Widget _buildCuacaButton() {
+    return SizedBox(
+      width: double.infinity,
+      child: OutlinedButton.icon(
+        onPressed: () {
+          Navigator.pushNamed(context, '/cuaca', arguments: _lokasi);
+        },
+        icon: const Icon(Icons.wb_cloudy),
+        label: const Text('Detail Cuaca'),
+        style: OutlinedButton.styleFrom(
+          foregroundColor: const Color(0xFF1A237E),
+          side: const BorderSide(color: Color(0xFF1A237E)),
           padding: const EdgeInsets.symmetric(vertical: 14),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),

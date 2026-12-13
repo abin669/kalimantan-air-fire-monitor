@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'screens/cuaca_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/info_screen.dart';
 import 'screens/lokasi_screen.dart';
@@ -38,6 +39,7 @@ class KalimantanAirFireApp extends StatelessWidget {
         '/lokasi': (context) => const LokasiScreen(),
         '/info': (context) => const InfoScreen(),
         '/notifikasi': (context) => const NotifikasiScreen(),
+        '/cuaca': (context) => const CuacaScreen(),
       },
     );
   }
