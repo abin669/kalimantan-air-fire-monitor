@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../models/air_quality.dart';
 import '../models/home_data.dart';
@@ -5,6 +6,7 @@ import '../models/lokasi.dart';
 import '../models/route_args.dart';
 import '../models/wildfire_event.dart';
 import '../services/api_service.dart';
+import '../services/notification_service.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -21,12 +23,20 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
-    _futureData = _apiService.fetchHomeData(_lokasi);
+    _futureData = _muat();
+  }
+
+  /// Memuat data, lalu memeriksa apakah perlu mengirim notifikasi peringatan.
+  Future<HomeData> _muat() async {
+    final data = await _apiService.fetchHomeData(_lokasi);
+    unawaited(NotificationService.instance
+        .periksaDanNotifikasi(_lokasi, data.airQuality));
+    return data;
   }
 
   void _reload() {
     setState(() {
-      _futureData = _apiService.fetchHomeData(_lokasi);
+      _futureData = _muat();
     });
   }
 
@@ -38,7 +48,7 @@ class _HomeScreenState extends State<HomeScreen> {
     if (hasil is Lokasi && hasil.nama != _lokasi.nama) {
       setState(() {
         _lokasi = hasil;
-        _futureData = _apiService.fetchHomeData(_lokasi);
+        _futureData = _muat();
       });
     }
   }
@@ -57,6 +67,11 @@ class _HomeScreenState extends State<HomeScreen> {
         foregroundColor: Colors.white,
         elevation: 0,
         actions: [
+          IconButton(
+            icon: const Icon(Icons.notifications_outlined),
+            onPressed: () => Navigator.pushNamed(context, '/notifikasi'),
+            tooltip: 'Pengaturan notifikasi',
+          ),
           IconButton(
             icon: const Icon(Icons.location_on),
             onPressed: _pilihLokasi,

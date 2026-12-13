@@ -2,9 +2,13 @@ import 'package:flutter/material.dart';
 import 'screens/home_screen.dart';
 import 'screens/info_screen.dart';
 import 'screens/lokasi_screen.dart';
+import 'screens/notifikasi_screen.dart';
 import 'screens/statistik_screen.dart';
+import 'services/notification_service.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await NotificationService.instance.init();
   runApp(const KalimantanAirFireApp());
 }
 
@@ -33,6 +37,7 @@ class KalimantanAirFireApp extends StatelessWidget {
         '/statistik': (context) => const StatistikScreen(),
         '/lokasi': (context) => const LokasiScreen(),
         '/info': (context) => const InfoScreen(),
+        '/notifikasi': (context) => const NotifikasiScreen(),
       },
     );
   }
