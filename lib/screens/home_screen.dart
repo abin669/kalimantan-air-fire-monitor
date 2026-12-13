@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../models/air_quality.dart';
 import '../models/home_data.dart';
 import '../models/lokasi.dart';
+import '../models/route_args.dart';
 import '../models/wildfire_event.dart';
 import '../services/api_service.dart';
 
@@ -94,6 +95,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 _buildAirQualityCard(data.airQuality),
                 const SizedBox(height: 16),
                 _buildStatistikButton(data.wildfires),
+                const SizedBox(height: 10),
+                _buildInfoButton(data.airQuality),
                 const SizedBox(height: 24),
                 _buildWildfireSection(data.wildfires),
               ],
@@ -284,13 +287,43 @@ class _HomeScreenState extends State<HomeScreen> {
       width: double.infinity,
       child: ElevatedButton.icon(
         onPressed: () {
-          Navigator.pushNamed(context, '/statistik', arguments: wildfires);
+          Navigator.pushNamed(
+            context,
+            '/statistik',
+            arguments: StatistikArgs(wildfires: wildfires, lokasi: _lokasi),
+          );
         },
         icon: const Icon(Icons.bar_chart),
         label: const Text('Lihat Statistik Kebakaran'),
         style: ElevatedButton.styleFrom(
           backgroundColor: const Color(0xFF1A237E),
           foregroundColor: Colors.white,
+          padding: const EdgeInsets.symmetric(vertical: 14),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Tombol navigasi ke halaman informasi & tips (Named Route + arguments).
+  Widget _buildInfoButton(AirQuality aq) {
+    return SizedBox(
+      width: double.infinity,
+      child: OutlinedButton.icon(
+        onPressed: () {
+          Navigator.pushNamed(
+            context,
+            '/info',
+            arguments: InfoArgs(airQuality: aq, lokasi: _lokasi),
+          );
+        },
+        icon: const Icon(Icons.health_and_safety),
+        label: const Text('Informasi & Tips Kesehatan'),
+        style: OutlinedButton.styleFrom(
+          foregroundColor: const Color(0xFF1A237E),
+          side: const BorderSide(color: Color(0xFF1A237E)),
           padding: const EdgeInsets.symmetric(vertical: 14),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
@@ -330,6 +363,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _buildWildfireSection(List<WildfireEvent> wildfires) {
     final aktif = wildfires.where((e) => !e.isClosed).length;
     final selesai = wildfires.length - aktif;
+    final urut = _lokasi.urutkanTerdekat(wildfires);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -350,9 +384,9 @@ class _HomeScreenState extends State<HomeScreen> {
           ],
         ),
         const SizedBox(height: 4),
-        const Text(
-          'Data dari NASA EONET • Wilayah Kalimantan',
-          style: TextStyle(color: Colors.grey, fontSize: 12),
+        Text(
+          'Data dari NASA EONET • Diurutkan dari yang terdekat ke ${_lokasi.nama}',
+          style: const TextStyle(color: Colors.grey, fontSize: 12),
         ),
         Text(
           '$aktif aktif • $selesai selesai',
@@ -373,7 +407,7 @@ class _HomeScreenState extends State<HomeScreen> {
             itemCount: wildfires.length,
             separatorBuilder: (_, __) => const SizedBox(height: 10),
             itemBuilder: (context, index) =>
-                _buildWildfireCard(wildfires[index]),
+                _buildWildfireCard(urut[index]),
           ),
       ],
     );
@@ -403,6 +437,11 @@ class _HomeScreenState extends State<HomeScreen> {
                 _buildInfoChip(Icons.calendar_today, event.formattedDate),
                 _buildInfoChip(Icons.area_chart, event.magnitudeText),
                 _buildStatusChip(event.isClosed),
+                if (_lokasi.jarakKeEvent(event) != null)
+                  _buildInfoChip(
+                    Icons.near_me,
+                    '${_lokasi.jarakKeEvent(event)!.round()} km dari ${_lokasi.nama}',
+                  ),
               ],
             ),
             if (event.latitude != null && event.longitude != null) ...[

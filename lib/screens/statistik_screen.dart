@@ -1,20 +1,23 @@
 import 'package:flutter/material.dart';
+import '../models/lokasi.dart';
+import '../models/route_args.dart';
 import '../models/wildfire_event.dart';
+import '../utils/format.dart';
 
 /// Halaman statistik kebakaran hutan.
-/// Data diterima dari HomeScreen lewat arguments Named Route,
+/// Data dan lokasi diterima dari HomeScreen lewat arguments Named Route,
 /// jadi tidak perlu memanggil API lagi.
 class StatistikScreen extends StatelessWidget {
   const StatistikScreen({super.key});
 
   static const Color _biru = Color(0xFF1A237E);
   static const Color _oranye = Color(0xFFE65100);
+  static const double _radiusKm = 300;
 
   @override
   Widget build(BuildContext context) {
     final args = ModalRoute.of(context)?.settings.arguments;
-    final List<WildfireEvent> wildfires =
-        args is List<WildfireEvent> ? args : <WildfireEvent>[];
+    final StatistikArgs? data = args is StatistikArgs ? args : null;
 
     return Scaffold(
       backgroundColor: const Color(0xFFF5F7FA),
@@ -28,17 +31,28 @@ class StatistikScreen extends StatelessWidget {
         foregroundColor: Colors.white,
         elevation: 0,
       ),
-      body: wildfires.isEmpty
+      body: (data == null || data.wildfires.isEmpty)
           ? const Center(child: Text('Tidak ada data untuk dihitung.'))
-          : _buildBody(wildfires),
+          : _buildBody(data.wildfires, data.lokasi),
     );
   }
 
-  Widget _buildBody(List<WildfireEvent> wildfires) {
+  Widget _buildBody(List<WildfireEvent> wildfires, Lokasi lokasi) {
     // ---- Hitung statistik ----
     final total = wildfires.length;
     final aktif = wildfires.where((e) => !e.isClosed).length;
     final selesai = total - aktif;
+
+    // Kejadian di sekitar lokasi terpilih
+    final terdekat = lokasi
+        .urutkanTerdekat(wildfires)
+        .where((e) => lokasi.jarakKeEvent(e) != null)
+        .take(3)
+        .toList();
+    final dalamRadius = wildfires.where((e) {
+      final jarak = lokasi.jarakKeEvent(e);
+      return jarak != null && jarak <= _radiusKm;
+    }).length;
 
     // Luas area: hanya yang punya nilai, dengan satuan yang sama
     final denganLuas = wildfires.where((e) => e.magnitudeValue != null).toList();
@@ -74,7 +88,36 @@ class StatistikScreen extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        _judulBagian(Icons.insights, 'Ringkasan Kejadian'),
+        _judulBagian(Icons.near_me, 'Sekitar ${lokasi.nama}'),
+        Card(
+          elevation: 2,
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              children: [
+                _barisInfo('Dalam radius ${_radiusKm.round()} km',
+                    '$dalamRadius kejadian'),
+                if (terdekat.isNotEmpty)
+                  _barisInfo('Kejadian terdekat',
+                      '${lokasi.jarakKeEvent(terdekat.first)!.round()} km'),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        for (var i = 0; i < terdekat.length; i++)
+          _kartuSorotan(
+            Icons.place,
+            'Terdekat ke-${i + 1}',
+            terdekat[i].title,
+            '${lokasi.jarakKeEvent(terdekat[i])!.round()} km • '
+            '${terdekat[i].formattedDate} • '
+            '${terdekat[i].isClosed ? 'Selesai' : 'Aktif'}',
+          ),
+        const SizedBox(height: 14),
+        _judulBagian(Icons.insights, 'Ringkasan Kejadian (Kalimantan)'),
         Row(
           children: [
             Expanded(child: _kotakStat('Total', '$total', _biru)),
@@ -99,9 +142,10 @@ class StatistikScreen extends StatelessWidget {
                 ? const Text('Tidak ada data luas area.')
                 : Column(
                     children: [
-                      _barisInfo('Total luas', '${_angka(totalLuas)}$satuan'),
+                      _barisInfo(
+                          'Total luas', '${formatAngka(totalLuas)}$satuan'),
                       _barisInfo('Rata-rata per kejadian',
-                          '${_angka(rataLuas)}$satuan'),
+                          '${formatAngka(rataLuas)}$satuan'),
                       _barisInfo('Kejadian dengan data luas',
                           '${luasSatuUnit.length} dari $total'),
                     ],
@@ -115,7 +159,7 @@ class StatistikScreen extends StatelessWidget {
             Icons.local_fire_department,
             'Kejadian terluas',
             terbesar.title,
-            '${terbesar.magnitudeText} • ${terbesar.formattedDate}',
+            '${formatAngka(terbesar.magnitudeValue!)}$satuan • ${terbesar.formattedDate}',
           ),
         if (terbaru != null)
           _kartuSorotan(
@@ -151,8 +195,6 @@ class StatistikScreen extends StatelessWidget {
     );
   }
 
-  String _angka(double v) => v.toStringAsFixed(v % 1 == 0 ? 0 : 1);
-
   Widget _judulBagian(IconData icon, String teks) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
@@ -160,12 +202,14 @@ class StatistikScreen extends StatelessWidget {
         children: [
           Icon(icon, color: _oranye, size: 22),
           const SizedBox(width: 8),
-          Text(
-            teks,
-            style: const TextStyle(
-              fontSize: 17,
-              fontWeight: FontWeight.bold,
-              color: _biru,
+          Expanded(
+            child: Text(
+              teks,
+              style: const TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.bold,
+                color: _biru,
+              ),
             ),
           ),
         ],
